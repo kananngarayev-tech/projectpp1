@@ -1,53 +1,41 @@
+/*
+ * Mall Parking System
+ * CSCI 1101 - Programming Principles I - Term Project
+ *
+ * Program flow:
+ *   1. load the tickets from the data file into a dynamic array,
+ *   2. if command-line arguments were given -> run that one command,
+ *      otherwise -> open the interactive menu,
+ *   3. free the memory.
+ */
+
 #include <stdio.h>
-#include <stdbool.h>
 
-#define TRUE 1
-#define FALSE 0
+#include "cli.h"
+#include "menu.h"
+#include "storage.h"
+#include "ticket.h"
 
-#define N 5
-
-typedef char BOOL;
-
-BOOL isCoolMatrix(int  [N][N]);
-
-/* NO CHANGES to be done on main!!! */
-int main(void)
+// loads tickets, runs a command or the menu, then frees memory
+int main(int argc, char *argv[])
 {
-    int matrix1 [N][N] = {
-        {4, 4, 3, 1, 2},
-        {2, 5, 4, 7, 5},
-        {7, 8, 5, 6, 8},
-        {4, 2, 6, 5, 6},
-        {7, 3, 2, 1, 4}
-    };
+    TicketList list;
+    int exit_code;
 
-    int matrix2 [N][N] = {
-        {0, 5, 9, 7, 3},
-        {1, 5, 6, 8, 3},
-        {4, 7, 5, 9, 3},
-        {3, 2, 1, 6, 0},
-        {4, 2, 6, 7, 9}
-    };
+    list_init(&list);
 
-    printf("%s\n", isCoolMatrix(matrix1) ? "true" : "false"); // true
-    printf("%s\n", isCoolMatrix(matrix2) ? "true" : "false"); // false
-
-    return 0;
-}
-
-
-// You fill in here
-BOOL isCoolMatrix(int arr [N][N]){
-    int sum_left = 0;
-    int sum_right = 0;
-
-    for(int i = 0; i<N; i++){
-        sum_left += arr[i][i]; // Left diagonal
-        sum_right += arr[i][N-1-i];  // Right diagonal
+    if (storage_load(&list, DATA_FILE) < 0) {
+        fprintf(stderr, "Error: not enough memory to load %s.\n", DATA_FILE);
+        list_free(&list);
+        return 1;
     }
-    
-    if(sum_left == sum_right){//if sums are equal, avgs also equal
-        return TRUE;
+
+    if (argc > 1) {
+        exit_code = run_command_line(&list, argc, argv);
+    } else {
+        exit_code = run_menu(&list);
     }
-    else return FALSE;
+
+    list_free(&list);
+    return exit_code;
 }
